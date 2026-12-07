@@ -1,0 +1,35 @@
+{
+  "name": "dsh-plugin-clipboard-fallback",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lends navigator.clipboard.writeText callers in DSH a fallback on plain-HTTP pages, so Copy file path and similar actions work outside HTTPS",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check index.js && node --check client.js && npm test"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}

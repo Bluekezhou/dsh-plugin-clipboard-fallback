@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH copy fix for HTTP access",
+    "description": "When DSH is opened over plain HTTP, such as a LAN address, text-copy actions such as Copy file path, Copy folder path and Copy link address report Could not copy. This plugin gives them a compatible way to write to the clipboard so they report Copied; a refusal by the browser still shows the original failure message. Takes effect after a page refresh; does nothing on HTTPS or localhost pages. Copy image is not covered."
+  }
+}

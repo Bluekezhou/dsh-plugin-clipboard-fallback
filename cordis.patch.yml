@@ -1,0 +1,3 @@
+- insert:
+    - id: clipboard-fallback
+      name: dsh-plugin-clipboard-fallback
