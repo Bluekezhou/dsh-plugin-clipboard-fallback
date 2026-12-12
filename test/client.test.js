@@ -164,3 +164,48 @@ test('undoes only the patch it made', () => {
   undoReplaced()
   assert.equal(replaced.navigator.clipboard, other)
 })
+
+test('restores form selection and direction after refocusing on both success and refusal', async () => {
+  for (const copyResult of [true, false, 'throws']) {
+    const { document, navigator, apply } = page({ copyResult })
+    const restored = []
+    document.activeElement = {
+      selectionStart: 2, selectionEnd: 7, selectionDirection: 'backward',
+      focus() { this.selectionStart = 0; restored.push('focus') },
+      setSelectionRange(...args) { restored.push(...args) },
+    }
+    apply()
+    const copy = navigator.clipboard.writeText('text')
+    if (copyResult === true) await copy
+    else await assert.rejects(copy, { name: 'NotAllowedError' })
+    assert.deepEqual(restored, ['focus', 2, 7, 'backward'])
+  }
+})
+
+test('captures anchor and focus before the temporary field changes document selection', async () => {
+  const { document, navigator, apply } = page()
+  const node = { isConnected: true }, restored = []
+  const selection = {
+    rangeCount: 1, anchorNode: node, anchorOffset: 8, focusNode: node, focusOffset: 2,
+    getRangeAt: () => ({ cloneRange: () => ({ commonAncestorContainer: node }) }),
+    setBaseAndExtent(...args) { restored.push(...args) },
+  }
+  document.getSelection = () => selection
+  document.execCommand = () => { selection.focusOffset = 0; return true }
+  apply(); await navigator.clipboard.writeText('text')
+  assert.deepEqual(restored, [node, 8, node, 2])
+})
+
+test('restores cloned ranges, tolerates unavailable selection and failing focus', async () => {
+  const { document, navigator, apply } = page()
+  const restored = [], ranges = [1, 2].map(id => ({ id, commonAncestorContainer: { isConnected: true } }))
+  document.getSelection = () => ({
+    rangeCount: 2, getRangeAt: i => ({ cloneRange: () => ranges[i] }),
+    removeAllRanges: () => restored.push('clear'), addRange: range => restored.push(range.id),
+  })
+  apply(); await navigator.clipboard.writeText('text')
+  assert.deepEqual(restored, ['clear', 1, 2])
+  document.getSelection = () => { throw Error('restricted') }
+  document.activeElement = { focus() { throw Error('disposed') } }
+  await navigator.clipboard.writeText('text')
+})

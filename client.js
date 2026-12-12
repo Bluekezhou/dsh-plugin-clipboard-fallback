@@ -16,6 +16,31 @@ window.__ModuleLoader__.load({ id: 'dsh-plugin-clipboard-fallback', factory() {
     return typeof DOMException === 'function' ? new DOMException(message, 'NotAllowedError') : new Error(message)
   }
 
+  // A form field's selection is independent of document.getSelection(). Save it before
+  // moving focus; a live Selection object alone would follow the temporary textarea.
+  function saveSelection(active) {
+    try {
+      if (typeof active?.selectionStart === 'number' && typeof active.setSelectionRange === 'function') {
+        const { selectionStart, selectionEnd, selectionDirection } = active
+        return () => active.setSelectionRange(selectionStart, selectionEnd, selectionDirection)
+      }
+      const selection = document.getSelection?.()
+      if (!selection) return
+      const ranges = Array.from({ length: selection.rangeCount }, (_, i) => selection.getRangeAt(i).cloneRange())
+      const { anchorNode, anchorOffset, focusNode, focusOffset } = selection
+      return () => {
+        if (ranges.length === 1 && selection.setBaseAndExtent && anchorNode?.isConnected && focusNode?.isConnected) {
+          try {
+            selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset)
+            return
+          } catch { /* The original offsets may no longer exist; use the live cloned range. */ }
+        }
+        selection.removeAllRanges()
+        for (const range of ranges) if (range.commonAncestorContainer.isConnected) selection.addRange(range)
+      }
+    } catch { /* A missing or restricted selection API must not prevent copying. */ }
+  }
+
   /**
    * Copy text through a hidden textarea, as pages did before the Async Clipboard API. The copy
    * runs synchronously so the browser still sees the click or key that asked for it.
@@ -29,6 +54,7 @@ window.__ModuleLoader__.load({ id: 'dsh-plugin-clipboard-fallback', factory() {
     field.tabIndex = -1
     field.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none'
     const active = document.activeElement
+    const restore = saveSelection(active)
     const refocus = active !== null && active !== document.body && typeof active.focus === 'function' ? active : undefined
     document.body.append(field)
     try {
@@ -40,7 +66,12 @@ window.__ModuleLoader__.load({ id: 'dsh-plugin-clipboard-fallback', factory() {
       return false
     } finally {
       field.remove()
-      refocus?.focus({ preventScroll: true })
+      // Copy handlers may have unmounted the editor. Restoration is best effort and
+      // must not change a successful copy into a rejected promise (or mask a refusal).
+      if (refocus?.isConnected !== false) {
+        try { refocus?.focus({ preventScroll: true }) } catch {}
+        try { restore?.() } catch {}
+      }
     }
   }
 

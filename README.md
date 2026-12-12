@@ -4,7 +4,7 @@
 
 本插件不修改 DSH 自带的插件，只在页面加载时补上同样的回退：
 
-- 仅当 `navigator.clipboard.writeText` 不可用时，为 `navigator.clipboard` 提供一个 `writeText`：通过隐藏的 `textarea` 和 `document.execCommand('copy')` 写入系统剪贴板，随后把焦点还给原来的元素。
+- 仅当 `navigator.clipboard.writeText` 不可用时，为 `navigator.clipboard` 提供一个 `writeText`：通过隐藏的 `textarea` 和 `document.execCommand('copy')` 写入系统剪贴板，随后把焦点还给原来的元素。无论复制成功还是失败，都会尝试恢复输入框光标、选区及方向，或正文和可编辑区域的原选区。若原元素被移除或浏览器不支持相关选区接口，恢复可能不完整，但不会改变复制结果。
 - 浏览器拒绝写入时，按原生 API 的方式抛出 `NotAllowedError`，界面显示 DSH 原有的失败提示。
 - 通过 HTTPS 或 `localhost` 访问时 `navigator.clipboard` 本就可用，插件不做任何改动。
 
