@@ -2,6 +2,7 @@
   "name": "dsh-plugin-clipboard-fallback",
   "version": "0.1.0",
   "private": true,
+  "engines": { "dsh": "0.3.0-rc.1" },
   "type": "module",
   "description": "Lends navigator.clipboard.writeText callers in DSH a fallback on plain-HTTP pages, so Copy file path and similar actions work outside HTTPS",
   "scripts": {
